@@ -1,6 +1,8 @@
+import binascii
+import hmac
 import os
-from base64 import urlsafe_b64encode
-from hashlib import sha256
+from base64 import b64decode, b64encode, urlsafe_b64encode
+from hashlib import sha1, sha256
 from typing import Optional
 
 from werkzeug.security import generate_password_hash
@@ -81,6 +83,35 @@ class WbAuth:
             cls._hashed_pass = generate_password_hash(cls._pass)
 
         cls.api = get_credential("wb_api") or gen_api_key(email)
+
+    @classmethod
+    def auth_onvif(cls, creds: Optional[dict]) -> bool:
+        if not cls.enabled:
+            return True
+
+        if creds and creds.get("username") == "wb" and cls.api:
+            hashed = onvif_hash(
+                creds.get("nonce"), creds.get("created"), cls.api
+            )
+            provided = creds.get("password")
+            return bool(
+                hashed and provided and hmac.compare_digest(hashed, provided)
+            )
+
+        return False
+
+
+def onvif_hash(nonce, created, password) -> str:
+    if not nonce or not created or not password:
+        return ""
+
+    try:
+        decoded_nonce = b64decode(nonce, validate=True)
+    except (binascii.Error, ValueError):
+        return ""
+
+    sha1_hash = sha1(decoded_nonce + created.encode() + password.encode())
+    return b64encode(sha1_hash.digest()).decode()
 
 
 def redact_password(password: Optional[str]):

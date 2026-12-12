@@ -14,9 +14,11 @@ from flask import (
     send_from_directory,
 )
 from werkzeug.exceptions import NotFound
+from werkzeug.utils import safe_join
 from wyze_bridge import WyzeBridge
-from wyzebridge import config, web_ui
+from wyzebridge import config, onvif, web_ui
 from wyzebridge.auth import WbAuth
+from wyzebridge.sd_download import register_sd_download
 from wyzebridge.web_ui import url_for
 
 
@@ -30,6 +32,8 @@ def create_app():
         print("Please ensure your host is up to date.")
         exit()
 
+    onvif.ws_discovery()
+
     def auth_required(view):
         @wraps(view)
         def wrapped_view(*args, **kwargs):
@@ -38,6 +42,8 @@ def create_app():
             return web_ui.auth.login_required(view)(*args, **kwargs)
 
         return wrapped_view
+
+    register_sd_download(app, wb, auth_required)
 
     @app.route("/login", methods=["GET", "POST"])
     def wyze_login():
@@ -119,6 +125,12 @@ def create_app():
 
         return resp
 
+    @app.route("/onvif/device_service", methods=["POST"])
+    @app.route("/onvif/media_service", methods=["POST"])
+    def onvif_service():
+        response = onvif.service_resp(wb.streams)
+        return Response(response, content_type="application/soap+xml")
+
     @app.route("/api/sse_status")
     @auth_required
     def sse_status():
@@ -192,7 +204,10 @@ def create_app():
         """
         try:
             if exp := request.args.get("exp"):
-                created_at = os.path.getmtime(config.IMG_PATH + img_file)
+                safe_path = safe_join(config.IMG_PATH, img_file)
+                if not safe_path:
+                    raise NotFound
+                created_at = os.path.getmtime(safe_path)
                 if time.time() - created_at > int(exp):
                     raise NotFound
             return send_from_directory(config.IMG_PATH, img_file)

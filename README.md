@@ -85,7 +85,7 @@ Simplify default credentials for the WebUI:
   - This will not affect users who are setting their own `WB_PASSWORD` and `WB_API`.
   - Default `WB_PASSWORD` will now be derived from the username part of the Wyze email address instead of using a randomly generated password.
     - Example: For the email address `john123@doe.com`, the `WB_PASSWORD` will be `john123`.
-  - Default `WB_API` will be based on the wyze account for persistance.
+  - Default `WB_API` will be based on the wyze account for persistence.
 
 ### Stream Authentication
 
@@ -289,6 +289,7 @@ All environment variables are optional.
 * [Proxy Stream from RTSP Firmware](https://github.com/mrlt8/docker-wyze-bridge/wiki/Advanced-Option#proxy-stream-from-rtsp-firmware)
 * [BOA HTTP Server/Motion Alerts](https://github.com/mrlt8/docker-wyze-bridge/wiki/Boa-HTTP-Server)
 * [Debugging Options](https://github.com/mrlt8/docker-wyze-bridge/wiki/Advanced-Option#debugging-options)
+* [Optional SD recording download helper](docs/sd-recording-download.md) — experimental, one existing recording per request.
 
 ## Other Wyze Projects
 

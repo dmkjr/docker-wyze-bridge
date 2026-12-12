@@ -24,15 +24,19 @@ MQTT_TOPIC = env_bool("MQTT_TOPIC", "wyzebridge").strip("/")
 ON_DEMAND: bool = bool(env_bool("on_demand") if getenv("ON_DEMAND") else True)
 CONNECT_TIMEOUT: int = env_bool("CONNECT_TIMEOUT", 20, style="int")
 
-# TODO: change TOKEN_PATH  to /config for all:
-TOKEN_PATH: str = "/config/" if HASS_TOKEN else "/tokens/"
-IMG_PATH: str = f'/{env_bool("IMG_DIR", "img").strip("/")}/'
+# TODO: change TOKEN_PATH to /config for all:
+TOKEN_PATH: str = (
+    f'/{env_bool("TOKEN_PATH", "config" if HASS_TOKEN else "tokens", style="original").strip("/")}/'
+)
+IMG_PATH: str = f'/{env_bool("IMG_DIR", "img", style="original").strip("/")}/'
 
 SNAPSHOT_TYPE, SNAPSHOT_INT = split_int_str(env_bool("SNAPSHOT"), min=15, default=180)
 SNAPSHOT_FORMAT: str = env_bool("SNAPSHOT_FORMAT", style="original").strip("/")
 
 
 BRIDGE_IP: str = env_bool("WB_IP")
+WS_DISCOVERY: str = env_bool("WS_DISCOVERY")
+ONVIF_ADDRS: str = env_bool("ONVIF_URL").strip("/")
 HLS_URL: str = env_bool("WB_HLS_URL").strip("/")
 RTMP_URL = env_bool("WB_RTMP_URL").strip("/")
 RTSP_URL = env_bool("WB_RTSP_URL").strip("/")

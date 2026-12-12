@@ -3,7 +3,7 @@ import re
 import uuid
 from typing import Any, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 MODEL_NAMES = {
     "WYZEC1": "V1",
@@ -14,6 +14,7 @@ MODEL_NAMES = {
     "WYZECP1_JEF": "Pan",
     "HL_PAN2": "Pan V2",
     "HL_PAN3": "Pan V3",
+    "HL_PAN4": "Pan V4",
     "HL_PANP": "Pan Pro",
     "HL_CFL2": "Floodlight V2",
     "WYZEDB3": "Doorbell",
@@ -26,6 +27,9 @@ MODEL_NAMES = {
     "HL_WCO2": "Outdoor V2",
     "AN_RSCW": "Battery Cam Pro",
     "LD_CFP": "Floodlight Pro",
+    "GW_DBD": "Doorbell Duo",
+    "ME_WCO3": "Solar Cam Pan",
+    "GW_WC": "Window Cam",
 }
 
 # These cameras don't seem to support WebRTC
@@ -43,15 +47,15 @@ NO_WEBRTC = {
 
 
 # known 2k cameras
-PRO_CAMS = {"HL_CAM3P", "HL_PANP", "HL_CAM4", "HL_DB2", "HL_CFL2"}
+PRO_CAMS = {"HL_CAM3P", "HL_PANP", "HL_CAM4", "HL_PAN4", "HL_DB2", "HL_CFL2"}
 
-PAN_CAMS = {"WYZECP1_JEF", "HL_PAN2", "HL_PAN3", "HL_PANP"}
+PAN_CAMS = {"WYZECP1_JEF", "HL_PAN2", "HL_PAN3", "HL_PAN4", "HL_PANP", "ME_WCO3"}
 
-BATTERY_CAMS = {"WVOD1", "HL_WCO2", "AN_RSCW"}
+BATTERY_CAMS = {"WVOD1", "HL_WCO2", "AN_RSCW", "ME_WCO3"}
 
 AUDIO_16k = {"WYZE_CAKP2JFUS", "HL_CAM3P", "MODEL_HL_PANP"}
 # Doorbells
-DOORBELL = {"WYZEDB3", "HL_DB2"}
+DOORBELL = {"WYZEDB3", "HL_DB2", "GW_DBD"}
 
 FLOODLIGHT_CAMS = {"HL_CFL2"}
 
@@ -82,7 +86,7 @@ class WyzeCredential(BaseModel):
     mfa_details: Optional[dict[str, Any]] = None
     sms_session_id: Optional[str] = None
     email_session_id: Optional[str] = None
-    phone_id: Optional[str] = str(uuid.uuid4())
+    phone_id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()))
 
 
 class WyzeAccount(BaseModel):
@@ -120,21 +124,21 @@ class WyzeCamera(BaseModel):
 
     """
 
-    p2p_id: Optional[str]
-    p2p_type: Optional[int]
-    ip: Optional[str]
-    enr: Optional[str]
+    p2p_id: Optional[str] = None
+    p2p_type: Optional[int] = None
+    ip: Optional[str] = None
+    enr: Optional[str] = None
     mac: str
     product_model: str
     camera_info: Optional[dict[str, Any]] = None
-    nickname: Optional[str]
-    timezone_name: Optional[str]
-    firmware_ver: Optional[str]
-    dtls: Optional[int]
-    parent_dtls: Optional[int]
-    parent_enr: Optional[str]
-    parent_mac: Optional[str]
-    thumbnail: Optional[str]
+    nickname: Optional[str] = None
+    timezone_name: Optional[str] = None
+    firmware_ver: Optional[str] = None
+    dtls: Optional[int] = None
+    parent_dtls: Optional[int] = None
+    parent_enr: Optional[str] = None
+    parent_mac: Optional[str] = None
+    thumbnail: Optional[str] = None
 
     def set_camera_info(self, info: dict[str, Any]) -> None:
         # Called internally as part of WyzeIOTC.connect_and_auth()
@@ -146,9 +150,10 @@ class WyzeCamera(BaseModel):
         uri_sep = "-"
         if os.getenv("URI_SEPARATOR") in {"-", "_", "#"}:
             uri_sep = os.getenv("URI_SEPARATOR", uri_sep)
-        uri = clean_name(self.nickname or self.mac, uri_sep).lower()
+        uri = self.nickname or self.mac
         if os.getenv("URI_MAC", "").lower() == "true" and (self.mac or self.parent_mac):
             uri += uri_sep + (self.mac or self.parent_mac or "")[-4:]
+        uri = clean_name(uri, uri_sep).lower()
         return uri
 
     @property

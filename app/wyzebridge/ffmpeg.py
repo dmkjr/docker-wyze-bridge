@@ -47,7 +47,8 @@ def get_ffmpeg_cmd(
         a_options += ["-compression_level", "4", "-frame_duration", "10"]
     if audio_out.lower() not in {"libopus", "aac"}:
         a_options += ["-ar", "8000"]
-    rtsp_transport = "udp" if "udp" in env_bool("MTX_PROTOCOLS") else "tcp"
+    rtsp_transports = env_bool("MTX_RTSPTRANSPORTS") or env_bool("MTX_PROTOCOLS")
+    rtsp_transport = "udp" if "udp" in rtsp_transports else "tcp"
     fio_cmd = r"use_fifo=1:fifo_options=attempt_recovery=1\\\:drop_pkts_on_overflow=1:"
     rss_cmd = f"[{fio_cmd}{{}}f=rtsp:{rtsp_transport=:}]rtsp://0.0.0.0:8554/{uri}"
     rtsp_ss = rss_cmd.format("")
@@ -159,7 +160,7 @@ def re_encode_video(uri: str, is_vertical: bool) -> list[str]:
 
 def get_livestream_cmd(uri: str) -> str:
 
-    flv = "|[f=flv:flvflags=no_duration_filesize:use_fifo=1:fifo_options=attempt_recovery=1\\\:drop_pkts_on_overflow=1:onfail=abort]"
+    flv = r"|[f=flv:flvflags=no_duration_filesize:use_fifo=1:fifo_options=attempt_recovery=1\\:drop_pkts_on_overflow=1:onfail=abort]"
 
     for platform, api in LIVESTREAM_PLATFORMS.items():
         key = env_bool(f"{platform}_{uri}", style="original")

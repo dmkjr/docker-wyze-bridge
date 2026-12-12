@@ -1,7 +1,7 @@
 ARG BUILD
 ARG BUILD_DATE
 ARG GITHUB_SHA
-FROM python:3.12-slim-bookworm AS base
+FROM python:3.13-slim-bookworm AS base
 
 FROM base AS builder
 ARG BUILD_DATE
@@ -15,7 +15,7 @@ RUN echo "BUILDING IMAGE FOR $(uname -m)" && \
     if [ "$(uname -m)" = "armv7l" ]; then \
     LIB_ARCH=arm; FFMPEG_ARCH=arm32v7; MTX_ARCH=armv7; \
     elif [ "$(uname -m)" = "aarch64" ]; then \
-    LIB_ARCH=arm64; FFMPEG_ARCH=aarch64; MTX_ARCH=arm64v8; \
+    LIB_ARCH=arm64; FFMPEG_ARCH=aarch64; MTX_ARCH=arm64; \
     else \
     LIB_ARCH=amd64; FFMPEG_ARCH=x86_64; MTX_ARCH=amd64; \
     fi && \

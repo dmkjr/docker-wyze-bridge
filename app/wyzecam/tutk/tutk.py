@@ -414,7 +414,7 @@ class SInfoStructEx(FormattedStructure):
 
 class FrameInfoStruct(FormattedStructure):
     """
-    A struct recieved on every video frame, with lots of useful information
+    A struct received on every video frame, with lots of useful information
     about the frame sent by the camera.
 
     :var codec_id: 78: h264 80: h265
@@ -953,6 +953,7 @@ def iotc_connect_by_uid_ex(
     """
     connect_input = St_IOTCConnectInput()
     connect_input.cb = sizeof(connect_input)
+    connect_input.authentication_type = 1  # Force DTLS authentication
     connect_input.auth_key = auth_key.encode()
     connect_input.timeout = timeout
 

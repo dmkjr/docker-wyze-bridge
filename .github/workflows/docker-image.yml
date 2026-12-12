@@ -12,18 +12,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  prebuild:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Should build?
-        run: |
-          if [ -z "${{ secrets.DOCKERHUB_USERNAME }}" ]; then
-            echo "The DOCKERHUB_USERNAME secret is missing."
-            exit 1
-          fi
-
   build:
-    needs: [prebuild]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,12 +40,24 @@ jobs:
 
       - name: Set up Docker Buildx
         id: buildx
-        uses: docker/setup-buildx-action@master
+        uses: docker/setup-buildx-action@v3
         with:
           platforms: ${{ steps.image_type.outputs.platforms }}
 
+      - name: Check DockerHub credentials
+        id: dockerhub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Login to DockerHub
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.dockerhub.outputs.enabled == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -75,7 +76,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ github.repository_owner }}/wyze-bridge
+            name=${{ github.repository_owner }}/wyze-bridge,enable=${{ steps.dockerhub.outputs.enabled == 'true' }}
             ghcr.io/${{ github.repository }}
           flavor: |
             latest=auto
@@ -122,6 +123,7 @@ jobs:
           provenance: false
 
   version_bump:
+    if: github.event_name != 'pull_request'
     needs: [build]
     runs-on: ubuntu-latest
     steps:
