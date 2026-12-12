@@ -189,5 +189,26 @@ class TestCustomRtspPort(unittest.TestCase):
             self.assertTrue(any("rtsp://0.0.0.0:8555/front-door" in arg for arg in cmd))
 
 
+class TestTutkConnectInput(unittest.TestCase):
+    def test_iotc_connect_by_uid_ex_uses_auth_type_zero(self):
+        from ctypes import c_int
+        from unittest.mock import MagicMock
+
+        from wyzecam.tutk import tutk
+
+        captured = {}
+
+        def fake_connect(p2p_id, session_id, connect_input_ptr):
+            captured["auth_type"] = connect_input_ptr._obj.authentication_type
+            captured["timeout"] = connect_input_ptr._obj.timeout
+            return c_int(0)
+
+        lib = MagicMock()
+        lib.IOTC_Connect_ByUIDEx.side_effect = fake_connect
+        tutk.iotc_connect_by_uid_ex(lib, "TESTUID1234567890123", c_int(1), "12345678", 15)
+        self.assertEqual(captured["auth_type"], 0)
+        self.assertEqual(captured["timeout"], 15)
+
+
 if __name__ == "__main__":
     unittest.main()
