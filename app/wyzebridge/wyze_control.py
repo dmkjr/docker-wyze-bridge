@@ -277,7 +277,7 @@ def send_tutk_msg(sess: WyzeIOTCSession, cmd: tuple | str, log: str = "info") ->
         with sess.iotctrl_mux() as mux:
             iotc = mux.send_ioctl(tutk_msg)
         if tutk_msg.code in {11000, 11004}:
-            return _response(resp, log=log)
+            result = _response(resp, log=log)
         elif res := iotc.result(timeout=5):
             if tutk_msg.code in {10020, 10050}:
                 update_mqtt_values(sess.camera.name_uri, res)
@@ -288,21 +288,23 @@ def send_tutk_msg(sess: WyzeIOTCSession, cmd: tuple | str, log: str = "info") ->
                 res = ",".join(map(str, res))
             if isinstance(res, str) and res.isdigit():
                 res = int(res)
-            return _response(resp, res, params, log)
+            result = _response(resp, res, params, log)
+        else:
+            result = _response(resp, res, params, log)
     except Empty:
-        return _response(resp, log=log)
+        result = _response(resp, log=log)
     except tutk_protocol.TutkWyzeProtocolError as ex:
-        return resp | _error_response(cmd, tutk_protocol.TutkWyzeProtocolError(ex))
+        result = resp | _error_response(cmd, tutk_protocol.TutkWyzeProtocolError(ex))
     except TutkError as ex:
         connected = not sess.should_stream(0)
-        return resp | _error_response(cmd, f"[{ex.code}] {ex.name}", connected)
+        result = resp | _error_response(cmd, f"[{ex.code}] {ex.name}", connected)
     except Exception as ex:
-        return resp | _error_response(cmd, ex)
-    finally:
-        if not sess.should_stream(0):
-            return resp | _error_response(cmd, "not connected", False)
+        result = resp | _error_response(cmd, ex)
 
-    return _response(resp, res, params, log)
+    if not sess.should_stream(0):
+        return resp | _error_response(cmd, "not connected", False)
+
+    return result
 
 
 def _response(response, res=None, params=None, log="info"):
