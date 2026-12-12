@@ -150,7 +150,8 @@ class TestMediaMtxConfig(unittest.TestCase):
 
         try:
             with patch.object(mtx_server, "MTX_CONFIG", cfg_path):
-                mtx_server.MtxServer()
+                srv = mtx_server.MtxServer()
+                srv.setup_auth(api="", stream="")
                 with open(cfg_path, "r") as f:
                     data = yaml.safe_load(f)
             defaults = data["pathDefaults"]
@@ -160,6 +161,10 @@ class TestMediaMtxConfig(unittest.TestCase):
             self.assertNotIn("runOnNotReady", defaults)
             self.assertIn("Ready!", defaults["runOnOnline"])
             self.assertIn("NotReady!", defaults["runOnOffline"])
+            users = data["authInternalUsers"]
+            self.assertTrue(users)
+            for user in users:
+                self.assertTrue(user.get("user"))
         finally:
             os.unlink(cfg_path)
 

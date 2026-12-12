@@ -101,6 +101,7 @@ class MtxServer:
     def setup_auth(self, api: Optional[str], stream: Optional[str]):
         publisher = [
             {
+                "user": "any",
                 "ips": ["127.0.0.1"],
                 "permissions": [{"action": "read"}, {"action": "publish"}],
             }
@@ -108,7 +109,7 @@ class MtxServer:
         with MtxInterface() as mtx:
             mtx.set("authInternalUsers", publisher)
             if api or not stream:
-                client: dict = {"permissions": [{"action": "read"}]}
+                client: dict = {"user": "any", "permissions": [{"action": "read"}]}
                 if api:
                     client.update({"user": "wb", "pass": api})
                 mtx.add("authInternalUsers", client)
