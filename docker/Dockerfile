@@ -1,12 +1,12 @@
 ARG BUILD
 ARG BUILD_DATE
 ARG GITHUB_SHA
-FROM python:3.12-slim-bookworm AS base
+FROM python:3.13-slim-bookworm AS base
 
 FROM base AS builder
 ARG BUILD_DATE
 RUN apt-get update \
-    && apt-get install -y curl tar gcc python3-lxml \
+    && apt-get install -y curl tar gcc \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 COPY ../app/ /build/app/

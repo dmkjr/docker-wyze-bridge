@@ -82,9 +82,16 @@ class MtxServer:
 
         with MtxInterface() as mtx:
             mtx.set("paths", {})
-            for event in {"Read", "Unread", "Ready", "NotReady"}:
-                bash_cmd = f"echo $MTX_PATH,{event}! > /tmp/mtx_event;"
-                mtx.set(f"pathDefaults.runOn{event}", f"bash -c '{bash_cmd}'")
+            # MediaMTX v1.17+ renamed runOnReady/runOnNotReady to runOnOnline/runOnOffline
+            mtx_events = (
+                ("Read", "Read"),
+                ("Unread", "Unread"),
+                ("Online", "Ready"),
+                ("Offline", "NotReady"),
+            )
+            for mtx_hook, bridge_event in mtx_events:
+                bash_cmd = f"echo $MTX_PATH,{bridge_event}! > /tmp/mtx_event;"
+                mtx.set(f"pathDefaults.runOn{mtx_hook}", f"bash -c '{bash_cmd}'")
             mtx.set("pathDefaults.runOnDemandStartTimeout", "30s")
             mtx.set("pathDefaults.runOnDemandCloseAfter", "60s")
             mtx.set("pathDefaults.recordPath", record_path)
