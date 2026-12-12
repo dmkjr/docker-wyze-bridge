@@ -180,5 +180,14 @@ class TestXxteaCompat(unittest.TestCase):
         self.assertEqual(decrypted, plaintext)
 
 
+class TestCustomRtspPort(unittest.TestCase):
+    def test_ffmpeg_respects_mtx_rtspaddress(self):
+        from wyzebridge.ffmpeg import get_ffmpeg_cmd
+
+        with patch.dict(os.environ, {"MTX_RTSPADDRESS": ":8555"}):
+            cmd = get_ffmpeg_cmd("front-door", "h264", {})
+            self.assertTrue(any("rtsp://0.0.0.0:8555/front-door" in arg for arg in cmd))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -50,7 +50,8 @@ def get_ffmpeg_cmd(
     rtsp_transports = env_bool("MTX_RTSPTRANSPORTS") or env_bool("MTX_PROTOCOLS")
     rtsp_transport = "udp" if "udp" in rtsp_transports else "tcp"
     fio_cmd = r"use_fifo=1:fifo_options=attempt_recovery=1\\\:drop_pkts_on_overflow=1:"
-    rss_cmd = f"[{fio_cmd}{{}}f=rtsp:{rtsp_transport=:}]rtsp://0.0.0.0:8554/{uri}"
+    rtsp_port = env_bool("MTX_RTSPADDRESS", ":8554").rsplit(":", 1)[-1] or "8554"
+    rss_cmd = f"[{fio_cmd}{{}}f=rtsp:{rtsp_transport=:}]rtsp://0.0.0.0:{rtsp_port}/{uri}"
     rtsp_ss = rss_cmd.format("")
     if env_cam("AUDIO_STREAM", uri, style="original") and audio:
         rtsp_ss += "|" + rss_cmd.format("select=a:") + "_audio"
@@ -227,7 +228,7 @@ def rtsp_snap_cmd(cam_name: str, interval: bool = False):
     return (
         ["ffmpeg", "-loglevel", "fatal", "-analyzeduration", "0", "-probesize", "32"]
         + ["-f", "rtsp", "-rtsp_transport", "tcp", "-thread_queue_size", "500"]
-        + ["-i", f"rtsp://0.0.0.0:8554/{cam_name}", "-map", "0:v:0"]
+        + ["-i", f"rtsp://0.0.0.0:{env_bool('MTX_RTSPADDRESS', ':8554').rsplit(':', 1)[-1] or '8554'}/{cam_name}", "-map", "0:v:0"]
         + rotation
         + ["-f", "image2", "-frames:v", "1", "-y", img]
     )

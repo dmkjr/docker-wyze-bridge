@@ -413,7 +413,7 @@ def get_stream_uri(profile):
     hostname = request.host.split(":")[0]
     return f"""<trt:GetStreamUriResponse>
             <trt:MediaUri>
-                <tt:Uri>rtsp://{hostname}:8554/{profile}</tt:Uri>
+                <tt:Uri>{config.RTSP_URL or f"rtsp://{hostname}:8554"}/{profile}</tt:Uri>
                 <tt:InvalidAfterConnect>false</tt:InvalidAfterConnect>
                 <tt:InvalidAfterReboot>false</tt:InvalidAfterReboot>
                 <tt:Timeout>PT60S</tt:Timeout>
