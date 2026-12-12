@@ -1,3 +1,4 @@
+import hmac
 import json
 import os
 from time import sleep
@@ -23,11 +24,13 @@ API_ENDPOINTS = "/api", "/img", "/snapshot", "/thumb", "/photo"
 def verify_password(username, password):
     if config.HASS_TOKEN and request.remote_addr == "172.30.32.2":
         return True
-    if WbAuth.api in (request.args.get("api"), request.headers.get("api")):
-        return request.path.startswith(API_ENDPOINTS)
+    if WbAuth.api:
+        for provided in (request.args.get("api"), request.headers.get("api")):
+            if provided and hmac.compare_digest(WbAuth.api, provided):
+                return request.path.startswith(API_ENDPOINTS)
     if username == WbAuth.username:
         return check_password_hash(WbAuth.hashed_password(), password)
-    return WbAuth.enabled == False
+    return not WbAuth.enabled
 
 
 @auth.error_handler
@@ -41,6 +44,8 @@ def url_for(endpoint, **values):
         or request.headers.get("X-Forwarded-Prefix")
         or ""
     ).rstrip("/")
+    if proxy and (not proxy.startswith("/") or proxy.startswith("//")):
+        proxy = ""
     return proxy + _url_for(endpoint, **values)
 
 

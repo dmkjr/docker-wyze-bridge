@@ -1,3 +1,5 @@
+import binascii
+import hmac
 import os
 from base64 import b64decode, b64encode, urlsafe_b64encode
 from hashlib import sha1, sha256
@@ -87,9 +89,14 @@ class WbAuth:
         if not cls.enabled:
             return True
 
-        if creds and creds.get("username") == "wb":
-            hashed = onvif_hash(creds["nonce"], creds["created"], cls.api)
-            return hashed == creds.get("password")
+        if creds and creds.get("username") == "wb" and cls.api:
+            hashed = onvif_hash(
+                creds.get("nonce"), creds.get("created"), cls.api
+            )
+            provided = creds.get("password")
+            return bool(
+                hashed and provided and hmac.compare_digest(hashed, provided)
+            )
 
         return False
 
@@ -98,7 +105,12 @@ def onvif_hash(nonce, created, password) -> str:
     if not nonce or not created or not password:
         return ""
 
-    sha1_hash = sha1(b64decode(nonce) + created.encode() + password.encode())
+    try:
+        decoded_nonce = b64decode(nonce, validate=True)
+    except (binascii.Error, ValueError):
+        return ""
+
+    sha1_hash = sha1(decoded_nonce + created.encode() + password.encode())
     return b64encode(sha1_hash.digest()).decode()
 
 

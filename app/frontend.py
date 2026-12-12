@@ -14,6 +14,7 @@ from flask import (
     send_from_directory,
 )
 from werkzeug.exceptions import NotFound
+from werkzeug.utils import safe_join
 from wyze_bridge import WyzeBridge
 from wyzebridge import config, onvif, web_ui
 from wyzebridge.auth import WbAuth
@@ -203,7 +204,10 @@ def create_app():
         """
         try:
             if exp := request.args.get("exp"):
-                created_at = os.path.getmtime(config.IMG_PATH + img_file)
+                safe_path = safe_join(config.IMG_PATH, img_file)
+                if not safe_path:
+                    raise NotFound
+                created_at = os.path.getmtime(safe_path)
                 if time.time() - created_at > int(exp):
                     raise NotFound
             return send_from_directory(config.IMG_PATH, img_file)

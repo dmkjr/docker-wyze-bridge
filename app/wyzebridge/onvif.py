@@ -60,7 +60,7 @@ def discovery_loop():
 
     while True:
         data, addr = sock.recvfrom(1024)
-        request_id = parse_message_id(data.decode("utf-8"))
+        request_id = parse_message_id(data.decode("utf-8", errors="ignore"))
 
         if not request_id:
             continue
@@ -127,7 +127,11 @@ def parse_request(xml_request):
 def service_resp(streams):
     action, profile, creds = parse_request(request.data)
 
-    if action == "GetProfiles":
+    if action != "GetSystemDateAndTime" and not WbAuth.auth_onvif(creds):
+        username = creds.get("username") if isinstance(creds, dict) else None
+        logger.error(f"[ONVIF] Auth failed for {action=} ({username=})")
+        resp = unauthorized()
+    elif action == "GetProfiles":
         resp = get_profiles(streams.streams)
     elif action == "GetVideoSources":
         resp = get_video_sources()
@@ -161,10 +165,6 @@ def service_resp(streams):
         resp = subscribe()
     else:
         resp = unknown_request()
-
-    if action != "GetSystemDateAndTime" and not WbAuth.auth_onvif(creds):
-        logger.error(f"[ONVIF] Auth failed for {action=} with {creds=}")
-        resp = unauthorized()
 
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <soapenv:Envelope xmlns:soapenv="http://www.w3.org/2003/05/soap-envelope" 
